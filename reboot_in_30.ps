@@ -1,0 +1,9 @@
+##Powershell script to turn reboot  PC in 30 minutes
+
+# Schedule the shutdown in 30 minutes
+shutdown /r /t 1800
+# Wait for 30 minutes before showing the message
+Start-Sleep -Seconds 1800
+# Display a message box with "Shutdown Complete"
+[System.Windows.Forms.MessageBox]::Show("Shutdown Complete", "Shutdown Notification", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
+
