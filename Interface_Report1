@@ -1,3 +1,9 @@
+
+####May need to run this command first
+############Install-Module Posh-SSH -Scope CurrentUser
+
+
+
 <#
 .SYNOPSIS
     Cisco Interface Troubleshooting Script
