@@ -1,0 +1,141 @@
+<#
+.SYNOPSIS
+    Cisco Interface Troubleshooting Script
+
+.DESCRIPTION
+    Connects to a Cisco IOS router via SSH,
+    executes troubleshooting commands,
+    displays the output,
+    disconnects,
+    and prints a formatted report.
+
+.AUTHOR
+    ChatGPT
+
+.REQUIREMENTS
+    Install-Module Posh-SSH -Scope CurrentUser
+#>
+
+#------------------------------------------------------------
+# Import the Posh-SSH Module
+#------------------------------------------------------------
+Import-Module Posh-SSH
+
+#------------------------------------------------------------
+# Prompt User for Information
+#------------------------------------------------------------
+
+$TicketNumber = Read-Host "Enter Ticket Number"
+$Hostname     = Read-Host "Enter Hostname/IP Address"
+$Interface    = Read-Host "Enter Interface Number"
+$Username     = Read-Host "Enter Username"
+
+# Prompt for password securely
+$SecurePassword = Read-Host "Enter Password" -AsSecureString
+
+# Create a credential object
+$Credential = New-Object System.Management.Automation.PSCredential `
+    ($Username, $SecurePassword)
+
+#------------------------------------------------------------
+# Cisco IOS Commands
+#------------------------------------------------------------
+
+$Commands = @(
+    "show interface $Interface | include Description|line protocol|rate|errors"
+    "show log | include $Interface"
+)
+
+# Array used to store command results
+$Results = @()
+
+#------------------------------------------------------------
+# Connect to Cisco Router
+#------------------------------------------------------------
+
+try
+{
+    Write-Host ""
+    Write-Host "Connecting to $Hostname..." -ForegroundColor Cyan
+    Write-Host ""
+
+    # Establish SSH Session
+    $Session = New-SSHSession `
+        -ComputerName $Hostname `
+        -Credential $Credential `
+        -AcceptKey `
+        -ErrorAction Stop
+
+    Write-Host "Login Successful." -ForegroundColor Green
+    Write-Host ""
+
+    #--------------------------------------------------------
+    # Execute Each Cisco Command
+    #--------------------------------------------------------
+
+    foreach ($Command in $Commands)
+    {
+        Write-Host ("=" * 80)
+        Write-Host "COMMAND: $Command" -ForegroundColor Yellow
+        Write-Host ("=" * 80)
+
+        # Run the command
+        $Output = Invoke-SSHCommand `
+                    -SessionId $Session.SessionId `
+                    -Command $Command
+
+        # Display output
+        Write-Host $Output.Output
+        Write-Host ""
+
+        # Save results for final report
+        $Results += [PSCustomObject]@{
+            Command = $Command
+            Output  = $Output.Output
+        }
+    }
+
+    #--------------------------------------------------------
+    # Disconnect from Router
+    #--------------------------------------------------------
+
+    Remove-SSHSession -SessionId $Session.SessionId | Out-Null
+
+    Write-Host ""
+    Write-Host "Disconnected from router." -ForegroundColor Green
+    Write-Host ""
+}
+catch
+{
+    Write-Host ""
+    Write-Host "ERROR: Unable to connect or execute commands." -ForegroundColor Red
+    Write-Host $_.Exception.Message
+    exit
+}
+
+#------------------------------------------------------------
+# Final Report
+#------------------------------------------------------------
+
+Write-Host ""
+Write-Host ("=" * 80)
+Write-Host "TROUBLESHOOTING REPORT" -ForegroundColor Cyan
+Write-Host ("=" * 80)
+
+Write-Host ("Ticket Number    : {0}" -f $TicketNumber)
+Write-Host ("Hostname         : {0}" -f $Hostname)
+Write-Host ("Interface Number : {0}" -f $Interface)
+Write-Host ""
+
+foreach ($Item in $Results)
+{
+    Write-Host ("-" * 80)
+    Write-Host ("Command : {0}" -f $Item.Command) -ForegroundColor Yellow
+    Write-Host ("-" * 80)
+    Write-Host $Item.Output
+    Write-Host ""
+}
+
+Write-Host ("=" * 80)
+Write-Host "End of Report"
+Write-Host ("=" * 80)
